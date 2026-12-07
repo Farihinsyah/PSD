@@ -1,0 +1,114 @@
+Traceback (most recent call last):
+  File "/usr/local/python/3.14.2/lib/python3.14/site-packages/jupyter_cache/executors/utils.py", line 58, in single_nb_execution
+    executenb(
+    ~~~~~~~~~^
+        nb,
+        ^^^
+    ...<4 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/home/codespace/.local/lib/python3.14/site-packages/nbclient/client.py", line 1323, in execute
+    return NotebookClient(nb=nb, resources=resources, km=km, **kwargs).execute()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/codespace/.local/lib/python3.14/site-packages/jupyter_core/utils/__init__.py", line 165, in wrapped
+    return loop.run_until_complete(inner)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/local/python/3.14.2/lib/python3.14/asyncio/base_events.py", line 719, in run_until_complete
+    return future.result()
+           ~~~~~~~~~~~~~^^
+  File "/home/codespace/.local/lib/python3.14/site-packages/nbclient/client.py", line 709, in async_execute
+    await self.async_execute_cell(
+        cell, index, execution_count=self.code_cells_executed + 1
+    )
+  File "/home/codespace/.local/lib/python3.14/site-packages/nbclient/client.py", line 1062, in async_execute_cell
+    await self._check_raise_for_error(cell, cell_index, exec_reply)
+  File "/home/codespace/.local/lib/python3.14/site-packages/nbclient/client.py", line 918, in _check_raise_for_error
+    raise CellExecutionError.from_cell_and_msg(cell, exec_reply_content)
+nbclient.exceptions.CellExecutionError: An error occurred while executing the following cell:
+------------------
+%matplotlib inline
+import warnings, hashlib, time, re, io, os, shutil, tempfile
+from pathlib import Path
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from PIL import Image, ImageOps
+from scipy.stats import skew
+try:
+    from skimage.feature import graycomatrix, graycoprops          # scikit-image >= 0.19
+except ImportError:
+    from skimage.feature import greycomatrix as graycomatrix, greycoprops as graycoprops
+from sklearn.base import clone
+from sklearn.model_selection import StratifiedKFold, StratifiedGroupKFold, GridSearchCV
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+from sklearn.neural_network import MLPClassifier
+from sklearn.metrics import ConfusionMatrixDisplay
+import joblib
+
+warnings.filterwarnings("ignore")
+sns.set_theme(style="whitegrid")
+
+# ------------------------------------------------------------------ KONFIGURASI (boleh diubah)
+FOLDER_DATA = Path("foto-psd")        # folder foto, sejajar dengan notebook ini
+KELAS = ["berantakan", "rapi"]        # nama sub-folder = label
+EKSTENSI = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
+UKURAN_MAKS = 512                     # sisi terpanjang foto diperkecil ke sini (agar cepat); SAMA untuk data latih dan foto upload
+LEVEL_GLCM = 32                       # jumlah level abu-abu pada GLCM (0-255 dikelompokkan menjadi 32 level)
+SUDUT = [0, np.pi / 4, np.pi / 2, 3 * np.pi / 4]   # GLCM jarak 1 piksel, 4 arah (0, 45, 90, 135 derajat), lalu dirata-ratakan
+PEMBAGIAN = "kelompok"                # "kelompok" = foto satu peserta tidak dipisah antara latih dan uji (lebih jujur)
+                                      # "acak"     = foto dibagi acak (angka biasanya lebih tinggi)
+ULANG_CV = 3                          # jumlah pengulangan cross-validation luar SVM dan MLP (naikkan untuk hasil lebih stabil, turunkan agar lebih cepat)
+LIPATAN_LUAR, LIPATAN_DALAM = 5, 3    # lipatan cross-validation luar dan dalam (GridSearch)
+SEED = 42
+FILE_CSV = Path("ekstraksi_fitur_foto_v2.csv")
+FILE_MODEL = Path("model_sepatu.joblib")
+FILE_YOLO = Path("model_sepatu_yolo.pt")      # bobot YOLO final (dipakai bila YOLO menjadi model terbaik)
+
+# ---- YOLO (sama dengan sistem)
+PAKAI_YOLO = True                     # False = lewati YOLO (hanya SVM dan MLP; tidak perlu ultralytics)
+EPOCH_YOLO = 30                       # epoch pelatihan YOLO (tiap lipatan dan model final)
+ULANG_YOLO = 1                        # pengulangan cross-validation YOLO (mahal, bawaan 1)
+UKURAN_YOLO = 224                     # ukuran gambar masukan YOLO-cls
+BATCH_YOLO = 16
+KOMBINASI_GAMBAR = "Gambar utuh (YOLO)"   # YOLO membaca piksel foto langsung, bukan 14 fitur
+
+if not FOLDER_DATA.exists():
+    raise FileNotFoundError(
+        f"Folder '{FOLDER_DATA}' tidak ditemukan di {Path.cwd()}.\n"
+        "Letakkan folder foto-psd sejajar dengan notebook ini, atau ubah FOLDER_DATA di atas "
+        "(di VS Code, folder kerja notebook adalah folder tempat file .ipynb berada).")
+print("Folder kerja :", Path.cwd())
+print("Folder foto  :", FOLDER_DATA.resolve())
+------------------
+
+
+[31m---------------------------------------------------------------------------[39m
+[31mModuleNotFoundError[39m                       Traceback (most recent call last)
+[36mCell[39m[36m [39m[32mIn[1][39m[32m, line 13[39m
+[32m     11[39m     [38;5;28;01mfrom[39;00m skimage.feature [38;5;28;01mimport[39;00m graycomatrix, graycoprops          [38;5;66;03m# scikit-image >= 0.19[39;00m
+[32m     12[39m [38;5;28;01mexcept[39;00m ImportError:
+[32m---> [39m[32m13[39m     [38;5;28;01mfrom[39;00m skimage.feature [38;5;28;01mimport[39;00m greycomatrix [38;5;28;01mas[39;00m graycomatrix, greycoprops [38;5;28;01mas[39;00m graycoprops
+[32m     14[39m [38;5;28;01mfrom[39;00m sklearn.base [38;5;28;01mimport[39;00m clone
+
+[31mModuleNotFoundError[39m: No module named 'skimage'
+
+During handling of the above exception, another exception occurred:
+
+[31mModuleNotFoundError[39m                       Traceback (most recent call last)
+[36mCell[39m[36m [39m[32mIn[1][39m[32m, line 13[39m
+[32m      9[39m [38;5;28;01mfrom[39;00m scipy.stats [38;5;28;01mimport[39;00m skew
+[32m     10[39m [38;5;28;01mtry[39;00m:
+[32m     11[39m     [38;5;28;01mfrom[39;00m skimage.feature [38;5;28;01mimport[39;00m graycomatrix, graycoprops          [38;5;66;03m# scikit-image >= 0.19[39;00m
+[32m     12[39m [38;5;28;01mexcept[39;00m ImportError:
+[32m---> [39m[32m13[39m     [38;5;28;01mfrom[39;00m skimage.feature [38;5;28;01mimport[39;00m greycomatrix [38;5;28;01mas[39;00m graycomatrix, greycoprops [38;5;28;01mas[39;00m graycoprops
+[32m     14[39m [38;5;28;01mfrom[39;00m sklearn.base [38;5;28;01mimport[39;00m clone
+[32m     15[39m [38;5;28;01mfrom[39;00m sklearn.model_selection [38;5;28;01mimport[39;00m StratifiedKFold, StratifiedGroupKFold, GridSearchCV
+[32m     16[39m [38;5;28;01mfrom[39;00m sklearn.pipeline [38;5;28;01mimport[39;00m Pipeline
+
+[31mModuleNotFoundError[39m: No module named 'skimage'
+
