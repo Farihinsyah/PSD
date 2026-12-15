@@ -77,6 +77,15 @@ UKURAN_YOLO = 224                     # ukuran gambar masukan YOLO-cls
 BATCH_YOLO = 16
 KOMBINASI_GAMBAR = "Gambar utuh (YOLO)"   # YOLO membaca piksel foto langsung, bukan 14 fitur
 
+# ---- Deteksi orang dan gerakan (sama dengan sistem)
+CEK_ORANG = True                      # True = foto yang memuat orang tidak dinilai (sepatu mungkin sedang dilepas atau dirapikan)
+FILE_YOLO_ORANG = Path("yolov8n.pt")  # YOLOv8n deteksi objek (hanya kelas "person"); tidak diunduh otomatis
+ORANG_CONF = 0.35                     # keyakinan minimum deteksi orang
+KOSONG_MIN = 2                        # foto berturut-turut tanpa orang dan tanpa gerakan sebelum sepatu mulai dinilai
+GERAK_PIKSEL = 22                     # selisih kecerahan (0-255) pada gambar kecil yang dianggap berubah
+GERAK_BATAS = 0.015                   # bila lebih dari 1,5% piksel berubah, dianggap ada gerakan
+KONFIRMASI = 2                        # pembacaan sepatu berturut-turut yang sama sebelum status berubah
+
 if not FOLDER_DATA.exists():
     raise FileNotFoundError(
         f"Folder '{FOLDER_DATA}' tidak ditemukan di {Path.cwd()}.\n"
